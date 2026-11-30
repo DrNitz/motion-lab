@@ -13,10 +13,3 @@ sheet-*.png
 
 .ipynb_checkpoints/
 .DS_Store
-
-# pilot builds
-node_modules/
-pilot/rive/frames/
-pilot/rive/out/
-pilot/rive/build/
-pilot/remotion/out/
