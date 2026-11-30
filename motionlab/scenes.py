@@ -8,7 +8,16 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from . import charts
-from .character import draw_character
+from .character import draw_character as draw_character_v1
+from .figure_v2 import draw_character as draw_character_v2
+
+
+def _draw_figure(fr, x, ground, scale, t, pose="idle", point=None, poses=None, zoom=1.0):
+    """A/B switch: film or scene with "figure": "v2" uses the uploaded module."""
+    use_v2 = fr.scene.get("figure") == "v2" or fr.film.get("figure") == "v2"
+    fn = draw_character_v2 if use_v2 else draw_character_v1
+    fn(fr.d, fr.theme, x, ground, scale, t, pose=pose, point=point,
+       poses=poses, zoom=zoom)
 from .draw import (
     clamp01,
     dot_grid,
@@ -278,9 +287,9 @@ def render_bullets(fr: Frame) -> None:
     if show_figure and fig_x is not None:
         pose = spec.get("pose", "point")
         fig_scale = (1.7 if th.name == "b1" else 1.05) * fr.S
-        draw_character(fr.d, th, fig_x, ground, fig_scale, fr.t,
-                       pose=pose, point=focus if pose == "point" else None,
-                       poses=spec.get("poses"))
+        _draw_figure(fr, fig_x, ground, fig_scale, fr.t,
+                     pose=pose, point=focus if pose == "point" else None,
+                     poses=spec.get("poses"))
 
 
 @scene("character")
@@ -319,10 +328,10 @@ def render_character(fr: Frame) -> None:
         raw = spec.get("point", [0.72, 0.32])
         target = (float(raw[0]) * fr.W, float(raw[1]) * fr.H)
 
-    draw_character(fr.d, th, cx + slide, ground,
-                   px(float(spec.get("size", default_size))), fr.t,
-                   pose=spec.get("pose", "idle"), point=target,
-                   poses=spec.get("poses"), zoom=zoom)
+    _draw_figure(fr, cx + slide, ground,
+                 px(float(spec.get("size", default_size))), fr.t,
+                 pose=spec.get("pose", "idle"), point=target,
+                 poses=spec.get("poses"), zoom=zoom)
 
     if caption:
         cap_font = fr.font(30)
@@ -374,10 +383,10 @@ def render_b1(fr: Frame) -> None:
     ):
         raw = spec.get("point", [0.72, 0.34])
         target = (float(raw[0]) * fr.W, float(raw[1]) * fr.H)
-    draw_character(fr.d, th, cx, fr.H * 0.84,
-                   px(float(spec.get("size", 1.8))), fr.t,
-                   pose=spec.get("pose", "idle"), point=target,
-                   poses=spec.get("poses"))
+    _draw_figure(fr, cx, fr.H * 0.84,
+                 px(float(spec.get("size", 1.8))), fr.t,
+                 pose=spec.get("pose", "idle"), point=target,
+                 poses=spec.get("poses"))
 
     caption = spec.get("caption", "")
     band_top = fr.H * 0.88

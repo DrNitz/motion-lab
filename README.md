@@ -136,6 +136,12 @@ that never shimmers between frames. Poses: `idle`, `point`, `wave`, `dance`,
 the figure scale, `text_size` the text size. `point` is
 `[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows the style.
 
+To test an alternative figure, set `"figure": "v2"` at film level (or on a
+single scene). That switches to `motionlab/figure_v2.py`, an IK-driven variant
+with more articulated posing. `films/figure-v2-demo.json` renders the same
+script with it, so both contact sheets land in the same Actions artifact for
+A/B comparison.
+
 ## Data
 
 `bar` and `race` take a header row plus rows:
