@@ -20,7 +20,6 @@ CLOTH = "FFF7F5F0"
 GOLD = "FFD4AF37"
 
 PARTS = [
-    ("2:1", "bg", "Rectangle", 960, 540, 1920, 1080, "FFFDFDFC"),
     ("1:1", "head", "Ellipse", 960, 300, 120, 130, SKIN),
     ("1:2", "hair1", "Triangle", 920, 238, 52, 46, INK),
     ("1:3", "hair2", "Triangle", 960, 226, 56, 54, INK),
@@ -39,6 +38,8 @@ PARTS = [
     ("1:16", "legR", "Rectangle", 1010, 770, 20, 190, INK),
     ("1:17", "footL", "Ellipse", 900, 870, 58, 22, CLOTH),
     ("1:18", "footR", "Ellipse", 1020, 870, 58, 22, CLOTH),
+    # Rive draws later siblings behind earlier ones, so the paper goes last.
+    ("2:1", "bg", "Rectangle", 960, 540, 1920, 1080, "FFFDFDFC"),
 ]
 BASE = {name: (x, y) for _id, name, _t, x, y, _w, _h, _c in PARTS}
 
