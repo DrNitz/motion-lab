@@ -105,11 +105,28 @@ Film keys: `title`, `theme` (`paper` | `ink`), `voice_lead`/`voice_tail`
 | --- | --- |
 | `title` | `kicker`, `title`, `subtitle`, `size`, `duration`, `narration` |
 | `bullets` | `title`, `bullets[]`, `figure` (bool), `body_size`, `accent`, `narration` |
+| `character` | `pose`, `poses[]`, `side`, `caption`, `size`, `zoom`, `zoom_to`, `enter`, `point`, `title`, `eyebrow`, `duration`, `narration` |
 | `chart` | `chart` (`bar`/`line`/`race`), `data`, `eyebrow`, `title`, `source`, `unit`, `decimals`, `highlight`, `limit` |
 | `counter` | `label`, `value`, `from`, `unit`, `decimals`, `sub`, `accent`, `narration` |
 | `quote` | `text`, `attribution`, `size`, `accent`, `narration` |
 
 `duration` is used when there is no narration, or no `--voice`.
+
+### Character poses
+
+`motionlab/character.py` draws the presenter procedurally — spiky hair,
+headphones, dhoti, towel, sneakers, blinking eyes, a moving mouth. Poses:
+`idle`, `point`, `wave`, `dance`, `think`, `walk`, `talk`, `celebrate`.
+
+```json
+{ "type": "character", "title": "Watch this", "pose": "idle",
+  "poses": [ {"at": 0, "pose": "idle"}, {"at": 3, "pose": "wave"} ],
+  "side": "left", "zoom": 1.0, "zoom_to": 1.08, "duration": 7 }
+```
+
+`point` takes `[xFraction, yFraction]` of the frame. In `bullets` scenes the
+character points at whichever line is being typed. `films/character-demo.json`
+shows every pose.
 
 ## Data
 

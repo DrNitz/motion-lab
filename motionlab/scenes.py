@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from . import charts
+from .character import draw_character
 from .draw import (
     clamp01,
     dot_grid,
@@ -261,8 +262,63 @@ def render_bullets(fr: Frame) -> None:
         y += gap
 
     if show_figure and fig_x is not None:
-        stick_figure(fr.d, th, fig_x, ground, scale, fr.t,
-                     point=focus if fr.t > 0.75 else None)
+        pose = spec.get("pose", "point")
+        draw_character(fr.d, th, fig_x, ground, 1.05 * fr.S, fr.t,
+                       pose=pose, point=focus if pose == "point" else None,
+                       poses=spec.get("poses"))
+
+
+@scene("character")
+def render_character(fr: Frame) -> None:
+    th = fr.theme
+    spec = fr.scene
+    px = fr.px
+    title = spec.get("title", "")
+    caption = spec.get("caption", "")
+    eyebrow = spec.get("eyebrow", "")
+
+    if title or eyebrow:
+        header(fr, eyebrow, title)
+    elif caption:
+        header(fr, "", "")
+
+    side = spec.get("side", "left").lower()
+    cx = {"left": fr.W * 0.27, "right": fr.W * 0.73, "center": fr.W * 0.5}.get(side, fr.W * 0.27)
+    ground = fr.H * 0.88
+
+    z0 = float(spec.get("zoom", 1.0))
+    z1 = float(spec.get("zoom_to", z0))
+    zoom = z0 + (z1 - z0) * smooth(fr.tt)
+
+    slide = 0.0
+    if spec.get("enter") == "slide":
+        slide = (1 - ease_out(clamp01(fr.t / 0.7))) * fr.W * 0.22
+        if side == "right":
+            slide = -slide
+
+    target = None
+    if spec.get("pose", "idle") == "point" or any(
+        p.get("pose") == "point" for p in (spec.get("poses") or [])
+    ):
+        raw = spec.get("point", [0.72, 0.32])
+        target = (float(raw[0]) * fr.W, float(raw[1]) * fr.H)
+
+    draw_character(fr.d, th, cx + slide, ground,
+                   px(float(spec.get("size", 1.14))), fr.t,
+                   pose=spec.get("pose", "idle"), point=target,
+                   poses=spec.get("poses"), zoom=zoom)
+
+    if caption:
+        cap_font = fr.font(30)
+        tw = text_w(fr.d, caption, cap_font)
+        bw = min(fr.W - px(180), tw + px(64))
+        bx = (fr.W - bw) / 2
+        by = fr.H - px(92)
+        fr.d.rounded_rectangle([bx, by, bx + bw, by + px(56)],
+                               radius=int(px(16)), fill=rgb(th.panel),
+                               outline=mix(th.rule, th.ink, 0.12), width=max(1, int(px(2))))
+        fr.d.text((fr.W / 2, by + px(28)), caption, font=cap_font,
+                  fill=rgb(th.ink), anchor="mm")
 
 
 @scene("chart")
