@@ -18,8 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libegl1 libgles2 libx11-6
+
       - name: Install Rive CLI
-        run: curl -fsSL https://releases.rive.app/cli/install.sh | bash
+        run: |
+          curl -fsSL https://releases.rive.app/cli/install.sh | bash
+          export PATH="$HOME/.rive/bin:$PATH"
+          echo "$HOME/.rive/bin" >> "$GITHUB_PATH"
+          rive --help >/dev/null
 
       - name: Generate and verify scene
         run: |
@@ -67,6 +76,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
 
       - name: Install packages
         working-directory: pilot/remotion
