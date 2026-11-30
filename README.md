@@ -119,11 +119,12 @@ Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 
 ### B1 character and acting
 
-`motionlab/character.py` draws a slender pen figure: modest round head, long
-single-line torso and limbs, small oval hands and feet, fixed per-stroke wobble
-that never shimmers between frames. Poses: `idle`, `point`, `wave`, `dance`,
-`think`, `walk`, `talk`, `celebrate`, `react`. Expressions change with the pose
-(smile, focus, grin, surprise, think, talk).
+`motionlab/character.py` draws a slender pen figure: modest round head, two
+parallel torso contours, separate near-parallel legs, small oval hands and
+feet, fixed per-stroke wobble that never shimmers. Limbs use two-bone IK so
+hands reach their targets and elbows bend naturally. Poses: `idle`, `point`,
+`wave`, `dance`, `think`, `walk`, `talk`, `celebrate`, `react`. Expressions
+change with the pose (smile, focus, grin, surprise, think, talk).
 
 ```json
 { "type": "b1", "text": "One clear idea.", "caption": "quiet captions below",
@@ -135,12 +136,6 @@ that never shimmers between frames. Poses: `idle`, `point`, `wave`, `dance`,
 `text` is hand-lettered with Caveat, underlined in an accent colour; `size` is
 the figure scale, `text_size` the text size. `point` is
 `[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows the style.
-
-To test an alternative figure, set `"figure": "v2"` at film level (or on a
-single scene). That switches to `motionlab/figure_v2.py`, an IK-driven variant
-with more articulated posing. `films/figure-v2-demo.json` renders the same
-script with it, so both contact sheets land in the same Actions artifact for
-A/B comparison.
 
 ## Data
 
