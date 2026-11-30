@@ -119,15 +119,15 @@ Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 
 ### Character and acting
 
-`motionlab/character.py` draws an expressive cartoon figure: tousled hair,
-tan skin, veshti with golden kasavu border, shoulder cloth, headphones around
-the neck and chunky white sneakers. Outlines use Catmull-Rom and Bezier curves
-with a small seeded wobble, so shapes look smooth and never shimmer between
-frames. Limbs use two-bone IK so hands reach their targets and elbows stay
-outside the body. Poses: `idle`, `point`,
-`wave`, `dance`, `think`, `walk`, `talk`, `celebrate`, `react`. Expressions
-change with the pose (smile, focus, happy arcs, surprise, think, talk), with
-blush, sweat drops and an open grin with teeth and tongue.
+`motionlab/character.py` draws a clean monochrome vector-stickman figure:
+round head with tuft hair and dot eyes, short neck, rounded egg torso,
+separate pelvis, single-flow limbs with mitten hands and leaf feet, and a
+grey scribble ground shadow. Every stroke is drawn on a 3× supersampled tile
+and downscaled with LANCZOS, so lines stay smooth without shimmering. Limbs
+use two-bone IK so hands reach their targets and elbows stay outside the body.
+Poses: `idle`, `point`, `wave`, `dance`, `think`, `walk`, `talk`, `celebrate`,
+`react`. Expressions change with the pose (smile, focus, happy arcs, surprise,
+think, talk), with sweat marks on strong beats.
 
 ```json
 { "type": "b1", "text": "One clear idea.", "caption": "quiet captions below",
