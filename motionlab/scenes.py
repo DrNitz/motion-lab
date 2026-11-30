@@ -79,9 +79,23 @@ class Frame:
 def background_for(theme, W: int, H: int) -> Image.Image:
     img = Image.new("RGB", (W, H), rgb(theme.bg))
     d = ImageDraw.Draw(img)
-    spacing = max(14, int(H / 30))
-    dot_grid(d, W, H, spacing, mix(theme.bg, theme.ink, 0.07),
-             radius=max(1, H // 900))
+    if theme.name == "b1":
+        # extremely faint broad square grid, like the B1 paper reference
+        step = max(12, int(64 * H / 1080))
+        bottom = int(H * 0.86)
+        faint = mix(theme.bg, theme.ink, 0.036)
+        gx = step
+        while gx < W:
+            d.line([(gx, 0), (gx, bottom)], fill=faint, width=1)
+            gx += step
+        gy = step
+        while gy < bottom:
+            d.line([(0, gy), (W, gy)], fill=faint, width=1)
+            gy += step
+    else:
+        spacing = max(14, int(H / 30))
+        dot_grid(d, W, H, spacing, mix(theme.bg, theme.ink, 0.07),
+                 radius=max(1, H // 900))
     return img
 
 
@@ -263,7 +277,8 @@ def render_bullets(fr: Frame) -> None:
 
     if show_figure and fig_x is not None:
         pose = spec.get("pose", "point")
-        draw_character(fr.d, th, fig_x, ground, 1.05 * fr.S, fr.t,
+        fig_scale = (1.7 if th.name == "b1" else 1.05) * fr.S
+        draw_character(fr.d, th, fig_x, ground, fig_scale, fr.t,
                        pose=pose, point=focus if pose == "point" else None,
                        poses=spec.get("poses"))
 
@@ -286,6 +301,7 @@ def render_character(fr: Frame) -> None:
     cx = {"left": fr.W * 0.27, "right": fr.W * 0.73, "center": fr.W * 0.5}.get(side, fr.W * 0.27)
     ground = fr.H * 0.88
 
+    default_size = 1.8 if th.name == "b1" else 1.14
     z0 = float(spec.get("zoom", 1.0))
     z1 = float(spec.get("zoom_to", z0))
     zoom = z0 + (z1 - z0) * smooth(fr.tt)
@@ -304,7 +320,7 @@ def render_character(fr: Frame) -> None:
         target = (float(raw[0]) * fr.W, float(raw[1]) * fr.H)
 
     draw_character(fr.d, th, cx + slide, ground,
-                   px(float(spec.get("size", 1.14))), fr.t,
+                   px(float(spec.get("size", default_size))), fr.t,
                    pose=spec.get("pose", "idle"), point=target,
                    poses=spec.get("poses"), zoom=zoom)
 
@@ -319,6 +335,56 @@ def render_character(fr: Frame) -> None:
                                outline=mix(th.rule, th.ink, 0.12), width=max(1, int(px(2))))
         fr.d.text((fr.W / 2, by + px(28)), caption, font=cap_font,
                   fill=rgb(th.ink), anchor="mm")
+
+
+@scene("b1")
+def render_b1(fr: Frame) -> None:
+    th = fr.theme
+    spec = fr.scene
+    px = fr.px
+
+    text = spec.get("text", "")
+    if text:
+        size = int(spec.get("text_size", 82))
+        max_w = fr.W * 0.78
+        lines = wrap_text(fr.d, text, fr.font(size, "hand"), max_w)[:3]
+        while size > 44 and (len(lines) > 3 or
+                             max(text_w(fr.d, ln, fr.font(size, "hand")) for ln in lines) > max_w):
+            size -= 4
+            lines = wrap_text(fr.d, text, fr.font(size, "hand"), max_w)[:3]
+        align = spec.get("align", "left")
+        x_anchor = fr.W / 2 if align == "center" else fr.W * 0.12
+        anchor = "mt" if align == "center" else "la"
+        y = fr.H * 0.10
+        for i, ln in enumerate(lines):
+            fr.d.text((x_anchor, y + i * px(size * 1.2)), ln,
+                      font=fr.font(size, "hand"), fill=rgb(th.ink), anchor=anchor)
+        ul = lines[-1]
+        uw = min(text_w(fr.d, ul, fr.font(size, "hand")), fr.W * 0.5)
+        ux = x_anchor - uw / 2 if align == "center" else x_anchor
+        uy = y + len(lines) * px(size * 1.2) + px(6)
+        rule(fr.d, ux, uy, ux + uw * 0.72, uy,
+             rgb(th.accent(int(spec.get("accent", 0)))), width=max(2, int(px(3))))
+
+    side = spec.get("side", "left").lower()
+    cx = {"left": fr.W * 0.26, "right": fr.W * 0.74, "center": fr.W * 0.5}.get(side, fr.W * 0.26)
+    target = None
+    if spec.get("pose", "idle") == "point" or any(
+        p.get("pose") == "point" for p in (spec.get("poses") or [])
+    ):
+        raw = spec.get("point", [0.72, 0.34])
+        target = (float(raw[0]) * fr.W, float(raw[1]) * fr.H)
+    draw_character(fr.d, th, cx, fr.H * 0.84,
+                   px(float(spec.get("size", 1.8))), fr.t,
+                   pose=spec.get("pose", "idle"), point=target,
+                   poses=spec.get("poses"))
+
+    caption = spec.get("caption", "")
+    band_top = fr.H * 0.88
+    fr.d.rectangle([0, band_top, fr.W, fr.H], fill=rgb(th.bg))
+    if caption:
+        fr.d.text((fr.W / 2, fr.H * 0.945), caption, font=fr.font(34),
+                  fill=rgb(th.muted), anchor="mm")
 
 
 @scene("chart")

@@ -6,15 +6,19 @@ AI model — so the same film renders identically on a weak laptop and in Google
 Colab.
 
 Made for data explainers: titles, bullet panels, bar / line / race charts,
-counters and quotes, with an optional stick-figure presenter and optional
+counters and quotes, with a B1 minimal line-art presenter and optional
 voiceover.
+
+The presenter replaces the old cartoon figure. It is drawn with fine pen
+strokes on near-white paper, using the bundled Caveat hand font; see
+`assets/CREDITS.md` for the font and SFX licences.
 
 ## Quickstart
 
 ```bash
 pip install -r requirements.txt          # pillow, edge-tts
-python render.py films/character-demo.json --quality draft   # fast preview
-python render.py films/character-demo.json                  # 1080p30
+python render.py films/b1-demo.json --quality draft   # fast preview
+python render.py films/b1-demo.json                  # 1080p30
 ```
 
 Output lands in `out/`. Add `--sheet preview.png` for a contact sheet of every
@@ -27,7 +31,7 @@ scene, which is the fastest way to check layout before a long render.
 import os, shutil, subprocess, sys
 from pathlib import Path
 
-REPO, FILM = "https://github.com/DrNitz/motion-lab.git", "films/character-demo.json"
+REPO, FILM = "https://github.com/DrNitz/motion-lab.git", "films/b1-demo.json"
 VOICE, QUALITY, SAVE_TO_DRIVE = "en-US-AvaNeural", "final", False
 WORK = Path("/content/motion-lab")
 
@@ -96,7 +100,7 @@ Runs start from scratch, so a full set of films takes a few minutes.
 }
 ```
 
-Film keys: `title`, `theme` (`paper` | `ink`), `voice_lead`/`voice_tail`
+Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 (seconds of air around narration), `scenes`.
 
 ### Scene types
@@ -105,28 +109,32 @@ Film keys: `title`, `theme` (`paper` | `ink`), `voice_lead`/`voice_tail`
 | --- | --- |
 | `title` | `kicker`, `title`, `subtitle`, `size`, `duration`, `narration` |
 | `bullets` | `title`, `bullets[]`, `figure` (bool), `body_size`, `accent`, `narration` |
-| `character` | `pose`, `poses[]`, `side`, `caption`, `size`, `zoom`, `zoom_to`, `enter`, `point`, `title`, `eyebrow`, `duration`, `narration` |
+| `b1` | `text`, `text_size`, `caption`, `pose`, `poses[]`, `side`, `size`, `align`, `accent`, `point`, `duration`, `narration` |
+| `character` | legacy alias with `pose`, `poses[]`, `side`, `caption`, `size`, `zoom`, `zoom_to`, `enter`, `point`, `title`, `duration`, `narration` |
 | `chart` | `chart` (`bar`/`line`/`race`), `data`, `eyebrow`, `title`, `source`, `unit`, `decimals`, `highlight`, `limit` |
 | `counter` | `label`, `value`, `from`, `unit`, `decimals`, `sub`, `accent`, `narration` |
 | `quote` | `text`, `attribution`, `size`, `accent`, `narration` |
 
 `duration` is used when there is no narration, or no `--voice`.
 
-### Character poses
+### B1 character and acting
 
-`motionlab/character.py` draws the presenter procedurally — spiky hair,
-headphones, dhoti, towel, sneakers, blinking eyes, a moving mouth. Poses:
-`idle`, `point`, `wave`, `dance`, `think`, `walk`, `talk`, `celebrate`.
+`motionlab/character.py` draws a slender pen figure: modest round head, long
+single-line torso and limbs, small oval hands and feet, fixed per-stroke wobble
+that never shimmers between frames. Poses: `idle`, `point`, `wave`, `dance`,
+`think`, `walk`, `talk`, `celebrate`, `react`. Expressions change with the pose
+(smile, focus, grin, surprise, think, talk).
 
 ```json
-{ "type": "character", "title": "Watch this", "pose": "idle",
-  "poses": [ {"at": 0, "pose": "idle"}, {"at": 3, "pose": "wave"} ],
-  "side": "left", "zoom": 1.0, "zoom_to": 1.08, "duration": 7 }
+{ "type": "b1", "text": "One clear idea.", "caption": "quiet captions below",
+  "pose": "idle", "side": "left",
+  "poses": [ {"at": 0, "pose": "idle"}, {"at": 3, "pose": "point"} ],
+  "point": [0.7, 0.3], "duration": 6 }
 ```
 
-`point` takes `[xFraction, yFraction]` of the frame. In `bullets` scenes the
-character points at whichever line is being typed. `films/character-demo.json`
-shows every pose.
+`text` is hand-lettered with Caveat, underlined in an accent colour; `size` is
+the figure scale, `text_size` the text size. `point` is
+`[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows the style.
 
 ## Data
 
@@ -154,8 +162,8 @@ data and fix the `source` line rather than shipping sample numbers as facts.
 ## Voiceover
 
 ```bash
-python render.py films/character-demo.json --voice en-US-AvaNeural
-python render.py films/character-demo.json --voice en-GB-RyanNeural --rate +8%
+python render.py films/b1-demo.json --voice en-US-AvaNeural
+python render.py films/b1-demo.json --voice en-GB-RyanNeural --rate +8%
 ```
 
 Free Microsoft Edge voices via `edge-tts`, no key. Scene length is derived from
@@ -193,7 +201,8 @@ runs while your machine is free, and it has more RAM for long films.
 ```
 films/       one JSON per film
 data/        CSVs referenced by films
-motionlab/   theme.py (look), draw.py (primitives), charts.py, scenes.py, film.py, audio.py
+motionlab/   theme.py (look), character.py (B1 figure), draw.py, charts.py, scenes.py, film.py, audio.py
+assets/      Caveat font and two CC0 SFX, credited in assets/CREDITS.md
 renders/     per-scene clips + manifest (gitignored)
 out/         finished mp4 + srt (gitignored)
 ```
@@ -207,11 +216,12 @@ output height.
 
 - **Text looks small in the preview** — the contact sheet is 540p; final is
   1080p. Judge layout, not size.
-- **Reverse colours / wrong palette** — set `"theme": "ink"` for dark.
+- **Wrong palette** — `"theme": "b1"` for line art, `"paper"`/`"ink"` for the older charts.
 - **A scene did not re-render** — the cache key includes the scene JSON and
   output settings. `--force` clears it.
 - **`ffmpeg: command not found`** — `apt-get install -y ffmpeg` (Colab has it).
 - **Fonts differ on another machine** — drop `.ttf` files in `assets/fonts/`;
   they take priority over system fonts.
 
-MIT licensed.
+MIT licensed. Bundled font and SFX keep their own licences — see
+`assets/CREDITS.md`.

@@ -35,6 +35,7 @@ FAMILIES = {
         "inter-italic.ttf", "dejavusans-oblique.ttf", "notosans-italic.ttf",
         "liberationsans-italic.ttf", "ariali.ttf",
     ),
+    "hand": ("caveat.ttf", "comic.ttf", "seguiemj.ttf"),
 }
 
 
@@ -58,7 +59,7 @@ def _resolve(weight: str) -> str | None:
     for wanted in FAMILIES.get(weight, FAMILIES["regular"]):
         if wanted in by_name:
             return by_name[wanted]
-    if weight == "italic":
+    if weight in ("italic", "hand"):
         return _resolve("regular")
     hint = "bold" if weight == "bold" else "regular"
     for f in files:
@@ -142,6 +143,16 @@ THEMES: dict[str, Theme] = {
         rule="#2A2E36",
         shadow="#0E1013",
         accents=("#5B9BD5", "#E8705F", "#57C08A", "#E0B252", "#8E9BE8"),
+    ),
+    "b1": Theme(
+        name="b1",
+        bg="#FDFDFC",
+        panel="#FDFDFC",
+        ink="#101216",
+        muted="#4C5560",
+        rule="#DDE1E5",
+        shadow="#E8EAEC",
+        accents=("#2B4C7E", "#C04732", "#2E8B57", "#D9A327", "#4C5560"),
     ),
 }
 
