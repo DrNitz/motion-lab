@@ -1,6 +1,6 @@
 <Rive version="1" kind="fragment">
   <Artboard id="0:1" name="Pilot" width="1920" height="1080" defaultStateMachineId="0:99">
-    <Shape id="0:0" name="bg" x="960" y="540">
+    <Shape id="2:1" name="bg" x="960" y="540">
       <Rectangle name="bg_geo" width="1920" height="1080" originX="0.5" originY="0.5"/>
       <Fill name="Fill">
         <SolidColor colorValue="FFFDFDFC"/>
@@ -115,7 +115,7 @@
       </Fill>
     </Shape>
     <LinearAnimation id="0:6" name="Pilot" duration="600" loopValue="loop">
-      <KeyedObject objectId="0:0">
+      <KeyedObject objectId="2:1">
         <KeyedProperty property="x">
           <KeyFrameDouble value="960" frame="0" interpolationType="linear"/>
           <KeyFrameDouble value="960" frame="30" interpolationType="linear"/>
