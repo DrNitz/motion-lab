@@ -13,8 +13,8 @@ voiceover.
 
 ```bash
 pip install -r requirements.txt          # pillow, edge-tts
-python render.py films/smoke.json --quality draft      # 3 scenes, ~2s
-python render.py films/explainer.json                   # 1080p30
+python render.py films/character-demo.json --quality draft   # fast preview
+python render.py films/character-demo.json                  # 1080p30
 ```
 
 Output lands in `out/`. Add `--sheet preview.png` for a contact sheet of every
@@ -27,7 +27,7 @@ scene, which is the fastest way to check layout before a long render.
 import os, shutil, subprocess, sys
 from pathlib import Path
 
-REPO, FILM = "https://github.com/DrNitz/motion-lab.git", "films/explainer.json"
+REPO, FILM = "https://github.com/DrNitz/motion-lab.git", "films/character-demo.json"
 VOICE, QUALITY, SAVE_TO_DRIVE = "en-US-AvaNeural", "final", False
 WORK = Path("/content/motion-lab")
 
@@ -67,8 +67,8 @@ film.
 ## Automatic rendering (GitHub Actions)
 
 Push a change to `films/`, `data/`, `motionlab/` or `render.py` on `main` and
-the **Render films** action renders every film at 1080p30, then attaches the
-mp4s, `.srt` files and contact sheets to that run. Download them from
+the **Render films** action renders the film at 1080p30, then attaches the
+mp4, `.srt` file and contact sheet to that run. Download them from
 **Actions → latest run → Artifacts**.
 
 For a one-off render, use **Actions → Render films → Run workflow** and pick
@@ -154,8 +154,8 @@ data and fix the `source` line rather than shipping sample numbers as facts.
 ## Voiceover
 
 ```bash
-python render.py films/explainer.json --voice en-US-AvaNeural
-python render.py films/explainer.json --voice en-GB-RyanNeural --rate +8%
+python render.py films/character-demo.json --voice en-US-AvaNeural
+python render.py films/character-demo.json --voice en-GB-RyanNeural --rate +8%
 ```
 
 Free Microsoft Edge voices via `edge-tts`, no key. Scene length is derived from

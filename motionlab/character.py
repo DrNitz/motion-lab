@@ -1,8 +1,7 @@
 """Procedural cartoon presenter, drawn entirely with Pillow shapes.
 
-Local coordinate space: origin at the character's feet, x right, y up-negative.
-The whole figure is ~640 units tall. Nothing is loaded from disk, so it works
-identically in Colab, on a laptop, and in GitHub Actions.
+Local coordinate space: origin at the character's feet, x right, y negative up.
+The figure is ~620 units tall. No sprites, no image files, no GPU.
 """
 
 from __future__ import annotations
@@ -11,20 +10,24 @@ import math
 
 from PIL import ImageDraw
 
-from .theme import rgb
+from .theme import mix, rgb
 
-# fixed character palette (deliberately independent of the film theme)
-SKIN = (218, 163, 112)
-SKIN_SHADE = (193, 137, 88)
-HAIR = (24, 27, 52)
-NAVY = (38, 44, 82)
-CLOTH = (253, 251, 246)
-CLOTH_SHADE = (231, 227, 216)
-GOLD = (206, 166, 92)
-SHOE = (250, 250, 249)
-BLUSH = (225, 143, 130)
-MOUTH = (98, 45, 42)
-TONGUE = (214, 106, 106)
+# character palette, fixed so it looks the same on paper and ink themes
+SKIN = (224, 172, 122)
+SKIN_LIGHT = (238, 195, 149)
+SKIN_SHADE = (198, 143, 95)
+HAIR = (24, 27, 49)
+HAIR_HI = (47, 53, 88)
+NAVY = (37, 42, 75)
+NAVY_HI = (64, 72, 113)
+CLOTH = (254, 252, 247)
+CLOTH_SHADE = (231, 226, 214)
+GOLD = (209, 169, 96)
+SHOE = (250, 250, 248)
+BLUSH = (226, 150, 137)
+MOUTH = (105, 48, 46)
+TONGUE = (216, 111, 112)
+WHITE = (255, 255, 255)
 
 
 def _pick_pose(pose: str, poses: list[dict] | None, t: float) -> str:
@@ -50,8 +53,8 @@ def draw_character(
     pose = _pick_pose(pose, poses, t)
     s = scale * float(zoom or 1.0)
     ink = rgb(theme.ink)
+    bg = theme.bg
 
-    # breathing / motion bounce in local units
     if pose == "dance":
         bob = 5 * math.sin(t * 7)
     elif pose == "celebrate":
@@ -66,169 +69,210 @@ def draw_character(
     def P(px: float, py: float) -> tuple[float, float]:
         return (x + px * s, ground + (py + bob) * s)
 
-    def box(px0, py0, px1, py1):
-        a, b = P(px0, py0), P(px1, py1)
-        return [a[0], a[1], b[0], b[1]]
+    def box(a: float, b: float, c: float, e: float):
+        p0, p1 = P(a, b), P(c, e)
+        return [p0[0], p0[1], p1[0], p1[1]]
 
-    def polygon(points, fill, outline=None, width=1):
-        pts = [P(px, py) for px, py in points]
+    def w(v: float) -> int:
+        return max(1, int(round(v * s)))
+
+    def ell(a, b, c, e, fill=None, outline=None, width=1):
+        d.ellipse(box(a, b, c, e), fill=fill, outline=outline, width=w(width))
+
+    def poly(points, fill, outline=None, width=1):
+        pts = [P(a, b) for a, b in points]
         d.polygon(pts, fill=fill)
         if outline is not None:
-            d.line(pts + [pts[0]], fill=outline, width=max(1, int(width * s)), joint="curve")
+            d.line(pts + [pts[0]], fill=outline, width=w(width), joint="curve")
 
-    def ellipse(px0, py0, px1, py1, fill=None, outline=None, width=1):
-        d.ellipse(box(px0, py0, px1, py1), fill=fill,
-                  outline=outline, width=max(1, int(width * s)))
+    def ln(points, color=None, width=4):
+        d.line([P(a, b) for a, b in points], fill=color or ink,
+               width=w(width), joint="curve")
 
-    def line(points, color=None, width=5):
-        pts = [P(px, py) for px, py in points]
-        d.line(pts, fill=color or ink, width=max(2, int(width * s)), joint="curve")
-        for px, py in points:
-            ellipse(px - width / 2, py - width / 2,
-                    px + width / 2, py + width / 2, fill=color or ink)
+    def arc(a, b, c, e, start, end, color=None, width=2):
+        d.arc(box(a, b, c, e), start=start, end=end,
+              fill=color or ink, width=w(width))
 
-    # ------------------------------------------------------------ legs
+    def capsule(a, b, c, e, fill, outline=None, radius=8, width=2):
+        d.rounded_rectangle(box(a, b, c, e), radius=w(radius), fill=fill,
+                            outline=outline, width=w(width))
+
+    # soft contact shadow
+    ell(-86, -5, 86, 9, fill=mix(bg, ink, 0.09))
+
+    # ------------------------------------------------------------- legs
     walk = math.sin(t * 6) if pose == "walk" else 0.0
     dance = math.sin(t * 7) if pose == "dance" else 0.0
-    hips = [(-34, -210), (34, -210)]
-    knees = [(-46 + walk * 26 + dance * 12, -108), (46 - walk * 26 - dance * 12, -108)]
-    ankles = [(-50 + walk * 40 + dance * 16, -28), (50 - walk * 40 - dance * 16, -28)]
+    hips = [(-30, -215), (30, -215)]
+    knees = [(-39 + walk * 25 + dance * 11, -110),
+             (39 - walk * 25 - dance * 11, -110)]
+    ankles = [(-43 + walk * 39 + dance * 15, -26),
+              (43 - walk * 39 - dance * 15, -26)]
+
+    for ax, ay in ankles:
+        # sneaker: sole strip, upper, tongue, toe cap, laces
+        capsule(ax - 36, ay - 6, ax + 44, ay + 12, mix(CLOTH, ink, 0.14),
+                ink, radius=9, width=2)
+        capsule(ax - 34, ay - 16, ax + 40, ay + 4, SHOE, ink, radius=12, width=2)
+        capsule(ax - 14, ay - 24, ax + 8, ay - 8, SHOE, ink, radius=5, width=2)
+        arc(ax + 4, ay - 14, ax + 39, ay + 2, 270, 90, color=CLOTH_SHADE, width=2)
+        for k in range(3):
+            ln([(ax - 8 + k * 9, ay - 10), (ax - 2 + k * 9, ay - 3)],
+               color=mix(CLOTH, ink, 0.35), width=2)
+        ln([(ax - 33, ay + 4), (ax + 42, ay + 4)], color=WHITE, width=2)
 
     for i in range(2):
-        line([hips[i], knees[i], ankles[i]], width=7)
-        ax, ay = ankles[i]
-        # sneaker: rounded sole + upper + laces
-        ellipse(ax - 40, ay - 10, ax + 42, ay + 18, fill=SHOE, outline=ink, width=3)
-        d.line([P(ax - 38, ay + 10), P(ax + 40, ay + 10)], fill=ink, width=max(2, int(3 * s)))
-        for k in range(3):
-            d.line([P(ax - 12 + k * 9, ay - 4), P(ax - 6 + k * 9, ay + 7)],
-                   fill=CLOTH_SHADE, width=max(1, int(2 * s)))
+        ln([hips[i], knees[i], ankles[i]], width=6)
 
     # ------------------------------------------------------------ dhoti
-    polygon([(-72, -272), (72, -272), (92, -118), (30, -104),
-             (0, -132), (-30, -104), (-92, -118)], fill=CLOTH, outline=ink, width=3)
-    # gold hem
-    d.line([P(-91, -125), P(-31, -111), P(0, -139), P(31, -111), P(91, -125)],
-           fill=GOLD, width=max(2, int(6 * s)))
-    # folds
-    for fx in (-58, -34, 34, 58):
-        d.line([P(fx, -258), P(fx * 1.15, -190), P(fx * 1.25, -140)],
-               fill=CLOTH_SHADE, width=max(1, int(3 * s)))
-    # knot
-    ellipse(-20, -160, 20, -128, fill=CLOTH, outline=ink, width=2)
-    polygon([(-18, -148), (-38, -128), (-8, -136)], fill=CLOTH, outline=ink, width=2)
-    polygon([(18, -148), (38, -128), (8, -136)], fill=CLOTH, outline=ink, width=2)
+    poly([(-62, -272), (62, -272), (80, -126), (38, -112),
+          (0, -136), (-38, -112), (-80, -126)], CLOTH, ink, 3)
+    d.line([P(-79, -131), P(-38, -117), P(0, -141), P(38, -117), P(79, -131)],
+           fill=GOLD, width=w(5))
+    for fx in (-50, -28, 28, 50):
+        ln([(fx, -256), (fx * 1.12, -190), (fx * 1.22, -148)],
+           color=CLOTH_SHADE, width=2)
+    # knot at the waist and two soft folds
+    ell(-12, -250, 12, -228, fill=CLOTH, outline=ink, width=2)
+    ln([(-8, -242), (-26, -226)], color=CLOTH_SHADE, width=2)
+    ln([(8, -242), (22, -230)], color=CLOTH_SHADE, width=2)
 
-    # ------------------------------------------------------- back arm
-    shoulders = [(-72, -405), (72, -405)]
+    # ----------------------------------------------------------- shoulders
+    shoulders = [(-58, -392), (58, -392)]
 
     def hand_for(side: int) -> tuple[float, float]:
         if pose == "wave" and side == 1:
-            return (148 + 34 * math.sin(t * 9), -518)
+            return (146 + 34 * math.sin(t * 9), -525)
         if pose == "dance":
-            return ((150 if side == 1 else -150),
-                    -560 + 70 * math.sin(t * 7 + (0 if side == 1 else math.pi)))
+            return ((146 if side == 1 else -146),
+                    -552 + 62 * math.sin(t * 7 + (0 if side == 1 else math.pi)))
         if pose == "celebrate":
-            return ((140 if side == 1 else -140), -660)
+            return ((138 if side == 1 else -138), -645)
         if pose == "think" and side == 1:
-            return (58, -466)
+            return (56, -452)
         if pose in ("walk", "talk"):
-            swing = math.sin(t * 6 + (0 if side == 1 else math.pi)) * 45
-            return ((105 if side == 1 else -105) + swing, -300)
+            swing = math.sin(t * 6 + (0 if side == 1 else math.pi)) * 42
+            return ((102 if side == 1 else -102) + swing, -285)
         if pose == "point" and side == 1:
             if point is not None:
-                tx = max(-250, min(250, (point[0] - x) / s))
-                ty = max(-640, min(-210, (point[1] - ground) / s))
+                tx = max(-240, min(240, (point[0] - x) / s))
+                ty = max(-620, min(-230, (point[1] - ground) / s))
                 return (tx, ty)
-            return (170, -430)
-        return ((112 if side == 1 else -112) + 8 * math.sin(t * 1.9 + side), -300)
+            return (162, -420)
+        return ((106 if side == 1 else -106) + 7 * math.sin(t * 1.9 + side), -288)
+
+    def draw_hand(hx: float, hy: float, side: int):
+        raised = hy < -440
+        ell(hx - 11, hy - 10, hx + 11, hy + 10, fill=SKIN, outline=ink, width=2)
+        if pose == "point" and side == 1:
+            ln([(hx + 4, hy - 6), (hx + 19, hy - 17)], color=SKIN, width=6)
+            ln([(hx + 9, hy - 11), (hx + 19, hy - 17)], color=ink, width=1)
+            for k in (-6, 0, 6):
+                ell(hx + k - 3, hy + 4, hx + k + 3, hy + 11, fill=SKIN, outline=ink, width=1)
+            return
+        direction = -1 if raised else 1
+        for k in (-7, 0, 7):
+            ell(hx + k - 3.5, hy + direction * 5 - 3.5,
+                hx + k + 3.5, hy + direction * 5 + 3.5,
+                fill=SKIN, outline=ink, width=1)
+        ell(hx - 17, hy + 2, hx - 10, hy + 10, fill=SKIN, outline=ink, width=1)
 
     def arm(side: int):
         shoulder = shoulders[side]
         hx, hy = hand_for(side)
         vx, vy = hx - shoulder[0], hy - shoulder[1]
         length = math.hypot(vx, vy) or 1
-        bend = (34 if side == 1 else -34)
+        bend = 30 if side == 1 else -30
         if pose == "think" and side == 1:
-            bend = 78
+            bend = 68
         mx, my = (shoulder[0] + hx) / 2, (shoulder[1] + hy) / 2
         ex = mx + (-vy / length) * bend
         ey = my + (vx / length) * bend
-        line([shoulder, (ex, ey), (hx, hy)], width=7)
-        # hand + fingers
-        ellipse(hx - 15, hy - 15, hx + 15, hy + 15, fill=SKIN, outline=ink, width=2)
-        finger = -1 if hy < -450 else 1
-        for k in (-7, 0, 7):
-            d.line([P(hx + k, hy), P(hx + k * 1.1, hy + finger * 13)],
-                   fill=ink, width=max(1, int(2 * s)))
-        # wrist band
-        wx, wy = ex + (hx - ex) * 0.78, ey + (hy - ey) * 0.78
-        d.line([P(wx - 9, wy - 5), P(wx + 9, wy + 5)], fill=NAVY, width=max(2, int(6 * s)))
+        ln([shoulder, (ex, ey), (hx, hy)], width=6)
+        ell(ex - 5, ey - 5, ex + 5, ey + 5, fill=SKIN)
+        wx, wy = ex + (hx - ex) * 0.8, ey + (hy - ey) * 0.8
+        ln([(wx - 8, wy - 5), (wx + 8, wy + 5)], color=NAVY, width=6)
+        draw_hand(hx, hy, side)
 
+    # back arm goes behind the body
     arm(0)
 
-    # ------------------------------------------------------------ torso
-    polygon([(-72, -420), (72, -420), (62, -262), (-62, -262)], fill=SKIN, outline=ink, width=3)
-    d.line([P(-52, -345), P(52, -345)], fill=SKIN_SHADE, width=max(1, int(2 * s)))
-    ellipse(-3, -300, 3, -294, fill=SKIN_SHADE)
+    # -------------------------------------------------------------- torso
+    poly([(-59, -404), (-47, -392), (47, -392), (59, -404),
+          (54, -264), (-54, -264)], SKIN, ink, 3)
+    poly([(22, -390), (47, -392), (54, -264), (24, -264)], SKIN_SHADE)
+    arc(-48, -398, -12, -376, 195, 345, color=SKIN_LIGHT, width=3)
+    arc(12, -398, 48, -376, 195, 345, color=SKIN_LIGHT, width=3)
+    ln([(-30, -350), (30, -350)], color=mix(SKIN, SKIN_SHADE, 0.45), width=1)
+    ell(-2, -298, 4, -292, fill=SKIN_SHADE)
+    ell(60, -400, 76, -376, fill=SKIN, outline=ink, width=2)
 
-    # towel over right shoulder
-    polygon([(52, -418), (92, -424), (116, -242), (74, -262)],
-            fill=CLOTH, outline=ink, width=2)
-    d.line([P(99, -405), P(110, -258)], fill=GOLD, width=max(2, int(4 * s)))
+    # towel over the right shoulder
+    poly([(50, -398), (86, -406), (110, -252), (76, -264)], CLOTH, ink, 2)
+    poly([(88, -403), (100, -401), (110, -256), (99, -258)], GOLD)
+    ln([(66, -390), (88, -266)], color=CLOTH_SHADE, width=2)
 
-    # headphones resting on the neck
-    ellipse(-96, -420, -54, -350, fill=NAVY, outline=ink, width=2)
-    ellipse(54, -420, 96, -350, fill=NAVY, outline=ink, width=2)
-    ellipse(-86, -410, -64, -360, fill=HAIR)
-    ellipse(64, -410, 86, -360, fill=HAIR)
-    d.arc(box(-92, -460, 92, -370), start=195, end=345, fill=ink, width=max(2, int(6 * s)))
+    # headphones resting around the neck
+    arc(-74, -430, 74, -382, 15, 165, color=NAVY, width=6)
+    capsule(-98, -410, -58, -352, NAVY, ink, radius=16, width=2)
+    capsule(58, -410, 98, -352, NAVY, ink, radius=16, width=2)
+    ell(-88, -400, -68, -362, fill=NAVY_HI)
+    ell(68, -400, 88, -362, fill=NAVY_HI)
+    ln([(-92, -396), (-92, -374)], color=mix(NAVY_HI, WHITE, 0.4), width=2)
+    ln([(92, -396), (92, -374)], color=mix(NAVY_HI, WHITE, 0.4), width=2)
 
-    # -------------------------------------------------------------- head
-    tilt = 3 * math.sin(t * 2.4) if pose in ("dance", "talk", "idle") else 0
+    # --------------------------------------------------------------- head
+    ell(-15, -434, 15, -404, fill=SKIN, outline=ink, width=2)  # neck
+    ell(-92, -516, -68, -478, fill=SKIN, outline=ink, width=2)
+    ell(68, -516, 92, -478, fill=SKIN, outline=ink, width=2)
+    ell(-80, -578, 80, -422, fill=SKIN, outline=ink, width=3)
+    # soft jaw highlight
+    arc(-62, -508, 62, -428, 25, 155, color=SKIN_LIGHT, width=3)
+
+    tilt = 2.5 * math.sin(t * 2.4) if pose in ("dance", "talk", "idle") else 0
     hx = tilt
-    ellipse(hx - 92, -618, hx + 92, -442, fill=SKIN, outline=ink, width=3)
-    ellipse(hx - 108, -536, hx - 82, -500, fill=SKIN, outline=ink, width=2)
-    ellipse(hx + 82, -536, hx + 108, -500, fill=SKIN, outline=ink, width=2)
 
-    # hair: spiky fringe
-    spikes = [
-        (-98, -555), (-116, -612), (-76, -592), (-58, -642), (-20, -600),
-        (12, -648), (44, -598), (82, -628), (98, -568),
+    # hair cap with soft spikes, forehead left visible
+    hair = [
+        (-82, -528), (-80, -568), (-58, -586), (-38, -572), (-16, -594),
+        (10, -574), (34, -590), (60, -566), (81, -536), (79, -520),
+        (58, -542), (28, -550), (-8, -548), (-44, -540), (-70, -522),
     ]
-    hair = [(hx + px, py) for px, py in spikes]
-    hair += [(hx + 92, -500), (hx - 92, -500)]
-    polygon(hair, fill=HAIR, outline=ink, width=2)
-    polygon([(hx - 96, -560), (hx - 60, -580), (hx - 78, -540)], fill=HAIR)
-    polygon([(hx + 50, -580), (hx + 94, -558), (hx + 76, -536)], fill=HAIR)
+    poly([(hx + a, b) for a, b in hair], HAIR, ink, 2)
+    arc(hx - 70, -566, hx - 26, -542, 200, 330, color=HAIR_HI, width=2)
+    poly([(hx - 86, -534), (hx - 68, -550), (hx - 78, -518)], HAIR)
+    poly([(hx + 66, -546), (hx + 86, -528), (hx + 76, -516)], HAIR)
 
-    # eyes: happy closed arcs most of the time, blink to a line
-    blinking = math.sin(t * 1.7) > 0.995
-    for ex in (-38, 38):
-        if blinking:
-            d.line([P(hx + ex - 14, -538), P(hx + ex + 14, -538)],
-                   fill=ink, width=max(2, int(4 * s)))
+    # eyebrows
+    arc(hx - 50, -532, hx - 16, -510, 200, 340, color=ink, width=3)
+    arc(hx + 16, -532, hx + 50, -510, 200, 340, color=ink, width=3)
+
+    blinking = math.sin(t * 1.7) > 0.993
+    for ex in (-33, 33):
+        if blinking or pose in ("dance", "celebrate", "idle"):
+            arc(hx + ex - 18, -514, hx + ex + 18, -482, 200, 340,
+                color=ink, width=4)
+            ln([(hx + ex - 17, -500), (hx + ex - 23, -506)], color=ink, width=2)
+            ln([(hx + ex + 17, -500), (hx + ex + 23, -506)], color=ink, width=2)
         else:
-            d.arc(box(hx + ex - 19, -554, hx + ex + 19, -522),
-                  start=15, end=165, fill=ink, width=max(2, int(5 * s)))
-        d.arc(box(hx + ex - 22, -566, hx + ex + 22, -540),
-              start=200, end=340, fill=ink, width=max(1, int(3 * s)))
+            ell(hx + ex - 13, -511, hx + ex + 13, -485, fill=WHITE, outline=ink, width=2)
+            ell(hx + ex - 5, -506, hx + ex + 5, -487, fill=HAIR)
+            ell(hx + ex - 2, -504, hx + ex + 2, -499, fill=WHITE)
 
-    # nose + cheeks
-    d.arc(box(hx - 8, -524, hx + 8, -506), start=20, end=150,
-          fill=SKIN_SHADE, width=max(1, int(3 * s)))
-    ellipse(hx - 66, -512, hx - 50, -502, fill=BLUSH)
-    ellipse(hx + 50, -512, hx + 66, -502, fill=BLUSH)
+    # nose
+    arc(hx - 9, -493, hx + 9, -477, 20, 150, color=SKIN_SHADE, width=2)
+    # cheeks
+    ell(hx - 60, -480, hx - 42, -466, fill=mix(BLUSH, SKIN, 0.45))
+    ell(hx + 42, -480, hx + 60, -466, fill=mix(BLUSH, SKIN, 0.45))
 
-    # mouth: open grin with teeth and tongue; small smile when thinking
+    # mouth
     if pose == "think":
-        d.arc(box(hx - 28, -494, hx + 28, -470), start=15, end=165,
-              fill=MOUTH, width=max(2, int(5 * s)))
+        arc(hx - 24, -463, hx + 24, -442, 15, 165, color=MOUTH, width=4)
     else:
-        open_y = 3 * math.sin(t * 6) if pose == "talk" else 0
-        ellipse(hx - 36, -498, hx + 36, -462 + open_y, fill=MOUTH, outline=ink, width=2)
-        ellipse(hx - 28, -497, hx + 28, -482, fill=CLOTH)
-        ellipse(hx - 16, -474 + open_y, hx + 16, -458 + open_y, fill=TONGUE)
+        opening = 4 * math.sin(t * 6) if pose == "talk" else 0
+        ell(hx - 31, -465, hx + 31, -438 + opening, fill=MOUTH, outline=ink, width=2)
+        ell(hx - 25, -464, hx + 25, -452, fill=WHITE)
+        ell(hx - 14, -449 + opening, hx + 14, -437 + opening, fill=TONGUE)
 
-    # ------------------------------------------------------- front arm
+    # front arm on top of everything
     arm(1)
