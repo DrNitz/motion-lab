@@ -121,9 +121,10 @@ Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 
 `motionlab/character.py` draws an expressive cartoon figure: tousled hair,
 tan skin, veshti with golden kasavu border, shoulder cloth, headphones around
-the neck and chunky white sneakers. Strokes use a fixed seeded wobble so the
-hand-drawn look never shimmers between frames. Limbs use two-bone IK so hands
-reach their targets and elbows stay outside the body. Poses: `idle`, `point`,
+the neck and chunky white sneakers. Outlines use Catmull-Rom and Bezier curves
+with a small seeded wobble, so shapes look smooth and never shimmer between
+frames. Limbs use two-bone IK so hands reach their targets and elbows stay
+outside the body. Poses: `idle`, `point`,
 `wave`, `dance`, `think`, `walk`, `talk`, `celebrate`, `react`. Expressions
 change with the pose (smile, focus, happy arcs, surprise, think, talk), with
 blush, sweat drops and an open grin with teeth and tongue.
