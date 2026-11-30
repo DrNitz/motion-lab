@@ -119,15 +119,15 @@ Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 
 ### Character and acting
 
-`motionlab/character.py` draws a clean monochrome vector-stickman figure:
-round head with tuft hair and dot eyes, short neck, rounded egg torso,
-separate pelvis, single-flow limbs with mitten hands and leaf feet, and a
-grey scribble ground shadow. Every stroke is drawn on a 3× supersampled tile
-and downscaled with LANCZOS, so lines stay smooth without shimmering. Limbs
-use two-bone IK so hands reach their targets and elbows stay outside the body.
-Poses: `idle`, `point`, `wave`, `dance`, `think`, `walk`, `talk`, `celebrate`,
-`react`. Expressions change with the pose (smile, focus, happy arcs, surprise,
-think, talk), with sweat marks on strong beats.
+`motionlab/character.py` draws a clean monochrome base-pose figure: thicker
+uniform outlines that define body volume, oval eyes with pupils, simplified
+hands and feet, and a grey scribble ground shadow. Every stroke is drawn on a
+3× supersampled tile and downscaled with LANCZOS, so lines stay smooth without
+shimmering. Limbs use two-bone IK so hands reach their targets and elbows stay
+outside the body. Poses: `idle`, `point`, `wave`, `dance`, `think`, `walk`,
+`talk`, `celebrate`, `react`, `punch`, `carry`. Expressions change with the
+pose (smile, focus, happy, sad, surprise, angry, strain, talk), with sweat
+marks on strong beats.
 
 ```json
 { "type": "b1", "text": "One clear idea.", "caption": "quiet captions below",
@@ -138,9 +138,8 @@ think, talk), with sweat marks on strong beats.
 
 `text` is hand-lettered with Caveat, underlined in an accent colour; `size` is
 the figure scale, `text_size` the text size. `point` is
-`[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows the figure
-in action. The figure is deliberately a coloured cartoon, not strict B1 line
-art, while the paper, grid and Caveat text keep the B1 scene treatment.
+`[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows every pose,
+including `punch` and `carry`, with the paper, grid and Caveat text treatment.
 
 ## Data
 

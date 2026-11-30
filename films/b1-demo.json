@@ -59,6 +59,22 @@
       "side": "left",
       "duration": 4.0,
       "narration": "And a settled frame to land it."
+    },
+    {
+      "type": "b1",
+      "text": "A punch lands with weight.",
+      "caption": "pose: punch",
+      "pose": "punch",
+      "side": "right",
+      "duration": 4.5
+    },
+    {
+      "type": "b1",
+      "text": "And he carries the point home.",
+      "caption": "pose: carry",
+      "pose": "carry",
+      "side": "left",
+      "duration": 4.5
     }
   ]
 }
