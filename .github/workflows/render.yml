@@ -1,0 +1,86 @@
+name: Render films
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'films/**'
+      - 'data/**'
+      - 'motionlab/**'
+      - 'render.py'
+      - 'requirements.txt'
+      - '.github/workflows/render.yml'
+  workflow_dispatch:
+    inputs:
+      film:
+        description: 'Film to render (blank = all films)'
+        required: false
+        default: ''
+      quality:
+        description: 'Quality'
+        required: true
+        default: 'final'
+        type: choice
+        options:
+          - draft
+          - final
+      voice:
+        description: 'edge-tts voice (blank = silent)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install system and Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          python -m pip install -r requirements.txt
+
+      - name: Render films
+        env:
+          FILM: ${{ github.event.inputs.film || '' }}
+          QUALITY: ${{ github.event.inputs.quality || 'final' }}
+          VOICE: ${{ github.event.inputs.voice || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$FILM" ]; then
+            films=("$FILM")
+          else
+            mapfile -t films < <(find films -maxdepth 1 -name '*.json' | sort)
+          fi
+          for f in "${films[@]}"; do
+            name="$(basename "$f" .json)"
+            args=(render.py "$f" --quality "$QUALITY"
+                  --out "out/$name.mp4" --sheet "out/$name-sheet.png")
+            if [ -n "$VOICE" ]; then
+              args+=(--voice "$VOICE")
+            fi
+            echo "::group::Rendering $f"
+            python "${args[@]}"
+            echo "::endgroup::"
+          done
+
+      - name: Upload videos and contact sheets
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-lab-videos
+          path: |
+            out/*.mp4
+            out/*.srt
+            out/*-sheet.png
+          if-no-files-found: error
+          retention-days: 14

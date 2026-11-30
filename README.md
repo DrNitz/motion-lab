@@ -64,6 +64,19 @@ Renders are cached per scene, so re-running after an edit only redraws what
 changed. A disconnected Colab session therefore costs you one scene, not the
 film.
 
+## Automatic rendering (GitHub Actions)
+
+Push a change to `films/`, `data/`, `motionlab/` or `render.py` on `main` and
+the **Render films** action renders every film at 1080p30, then attaches the
+mp4s, `.srt` files and contact sheets to that run. Download them from
+**Actions → latest run → Artifacts**.
+
+For a one-off render, use **Actions → Render films → Run workflow** and pick
+the film, quality and voice from the dropdowns.
+
+No Colab and no local machine needed — the runner uses the same `render.py`.
+Runs start from scratch, so a full set of films takes a few minutes.
+
 ## A film is just JSON
 
 ```json
