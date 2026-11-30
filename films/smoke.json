@@ -1,0 +1,24 @@
+{
+  "title": "Smoke test",
+  "theme": "paper",
+  "scenes": [
+    {
+      "type": "title",
+      "kicker": "canary",
+      "title": "The render pipeline works",
+      "subtitle": "two scenes, a few seconds",
+      "duration": 2.0
+    },
+    {
+      "type": "bullets",
+      "title": "If you can read this",
+      "bullets": [
+        "Fonts resolved",
+        "Pillow drew the frames",
+        "ffmpeg encoded the clip"
+      ],
+      "duration": 3.0,
+      "figure": true
+    }
+  ]
+}

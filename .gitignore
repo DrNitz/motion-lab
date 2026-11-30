@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+out/
+renders/
+*.mp4
+*.srt
+preview.png
+sheet-*.png
+/*.png
+
+.ipynb_checkpoints/
+.DS_Store
