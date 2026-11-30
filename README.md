@@ -117,14 +117,16 @@ Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 
 `duration` is used when there is no narration, or no `--voice`.
 
-### B1 character and acting
+### Character and acting
 
-`motionlab/character.py` draws a slender pen figure: modest round head, two
-parallel torso contours, separate near-parallel legs, small oval hands and
-feet, fixed per-stroke wobble that never shimmers. Limbs use two-bone IK so
-hands reach their targets and elbows bend naturally. Poses: `idle`, `point`,
+`motionlab/character.py` draws an expressive cartoon figure: tousled hair,
+tan skin, veshti with golden kasavu border, shoulder cloth, headphones around
+the neck and chunky white sneakers. Strokes use a fixed seeded wobble so the
+hand-drawn look never shimmers between frames. Limbs use two-bone IK so hands
+reach their targets and elbows stay outside the body. Poses: `idle`, `point`,
 `wave`, `dance`, `think`, `walk`, `talk`, `celebrate`, `react`. Expressions
-change with the pose (smile, focus, grin, surprise, think, talk).
+change with the pose (smile, focus, happy arcs, surprise, think, talk), with
+blush, sweat drops and an open grin with teeth and tongue.
 
 ```json
 { "type": "b1", "text": "One clear idea.", "caption": "quiet captions below",
@@ -135,7 +137,9 @@ change with the pose (smile, focus, grin, surprise, think, talk).
 
 `text` is hand-lettered with Caveat, underlined in an accent colour; `size` is
 the figure scale, `text_size` the text size. `point` is
-`[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows the style.
+`[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows the figure
+in action. The figure is deliberately a coloured cartoon, not strict B1 line
+art, while the paper, grid and Caveat text keep the B1 scene treatment.
 
 ## Data
 
