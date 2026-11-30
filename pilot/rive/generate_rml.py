@@ -20,6 +20,7 @@ CLOTH = "FFF7F5F0"
 GOLD = "FFD4AF37"
 
 PARTS = [
+    ("0:0", "bg", "Rectangle", 960, 540, 1920, 1080, "FFFDFDFC"),
     ("1:1", "head", "Ellipse", 960, 300, 120, 130, SKIN),
     ("1:2", "hair1", "Triangle", 920, 238, 52, 46, INK),
     ("1:3", "hair2", "Triangle", 960, 226, 56, 54, INK),

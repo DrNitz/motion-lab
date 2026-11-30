@@ -1,5 +1,11 @@
 <Rive version="1" kind="fragment">
   <Artboard id="0:1" name="Pilot" width="1920" height="1080" defaultStateMachineId="0:99">
+    <Shape id="0:0" name="bg" x="960" y="540">
+      <Rectangle name="bg_geo" width="1920" height="1080" originX="0.5" originY="0.5"/>
+      <Fill name="Fill">
+        <SolidColor colorValue="FFFDFDFC"/>
+      </Fill>
+    </Shape>
     <Shape id="1:1" name="head" x="960" y="300">
       <Ellipse name="head_geo" width="120" height="130" originX="0.5" originY="0.5"/>
       <Fill name="Fill">
@@ -109,6 +115,47 @@
       </Fill>
     </Shape>
     <LinearAnimation id="0:6" name="Pilot" duration="600" loopValue="loop">
+      <KeyedObject objectId="0:0">
+        <KeyedProperty property="x">
+          <KeyFrameDouble value="960" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="30" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="120" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="150" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="240" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="270" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="360" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="390" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="480" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="510" interpolationType="linear"/>
+          <KeyFrameDouble value="960" frame="600" interpolationType="linear"/>
+        </KeyedProperty>
+        <KeyedProperty property="y">
+          <KeyFrameDouble value="540" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="30" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="120" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="150" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="240" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="270" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="360" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="390" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="480" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="510" interpolationType="linear"/>
+          <KeyFrameDouble value="540" frame="600" interpolationType="linear"/>
+        </KeyedProperty>
+        <KeyedProperty property="rotation">
+          <KeyFrameDouble value="0.0" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="30" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="120" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="150" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="240" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="270" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="360" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="390" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="480" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="510" interpolationType="linear"/>
+          <KeyFrameDouble value="0.0" frame="600" interpolationType="linear"/>
+        </KeyedProperty>
+      </KeyedObject>
       <KeyedObject objectId="1:1">
         <KeyedProperty property="y">
           <KeyFrameDouble value="300.0" frame="0" interpolationType="linear"/>
