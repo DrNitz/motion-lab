@@ -1,0 +1,95 @@
+name: Pilot render
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pilot/**'
+      - '.github/workflows/pilot.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  rive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rive CLI
+        run: curl -fsSL https://releases.rive.app/cli/install.sh | bash
+
+      - name: Generate and verify scene
+        run: |
+          python3 pilot/rive/generate_rml.py
+          mkdir -p pilot/rive/out pilot/rive/frames
+          rive pilot/rive --verify --format=json > pilot/rive/out/verify.json
+          rive inspect pilot/rive --json > pilot/rive/out/inspect.json || true
+          rive pilot/rive --screenshot=pilot/rive/out/rest.png --advance=1 --viewport=1920x1080
+
+      - name: Render frames headlessly
+        run: |
+          for i in $(seq 0 119); do
+            t=$(python3 -c "print(f'{($i+1)/12:.3f}')")
+            rive pilot/rive \
+              --screenshot="pilot/rive/frames/r_$(printf '%04d' "$i").png" \
+              --advance="${t}s" --viewport=1920x1080
+          done
+
+      - name: Encode and build sheets
+        run: |
+          ffmpeg -y -v error -framerate 12 -start_number 0 \
+            -i pilot/rive/frames/r_%04d.png -vf fps=30 \
+            -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart \
+            pilot/rive/out/pilot-rive.mp4
+          python3 -m pip install -q pillow
+          python3 pilot/shared/make_sheet.py \
+            --video pilot/rive/out/pilot-rive.mp4 \
+            --script pilot/shared/script.json \
+            --out-dir pilot/rive/out --label rive
+
+      - name: Upload Rive result
+        uses: actions/upload-artifact@v4
+        with:
+          name: pilot-rive
+          path: pilot/rive/out/**
+          if-no-files-found: error
+          retention-days: 14
+
+  remotion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install packages
+        working-directory: pilot/remotion
+        run: npm install --no-audit --no-fund
+
+      - name: Render video
+        working-directory: pilot/remotion
+        run: |
+          mkdir -p out
+          npm run render
+
+      - name: Build sheets
+        run: |
+          python3 -m pip install -q pillow
+          python3 pilot/shared/make_sheet.py \
+            --video pilot/remotion/out/pilot-remotion.mp4 \
+            --script pilot/shared/script.json \
+            --out-dir pilot/remotion/out --label remotion
+
+      - name: Upload Remotion result
+        uses: actions/upload-artifact@v4
+        with:
+          name: pilot-remotion
+          path: pilot/remotion/out/**
+          if-no-files-found: error
+          retention-days: 14
