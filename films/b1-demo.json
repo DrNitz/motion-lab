@@ -62,19 +62,27 @@
     },
     {
       "type": "b1",
-      "text": "A punch lands with weight.",
-      "caption": "pose: punch",
-      "pose": "punch",
+      "text": "Run, then stop.",
+      "caption": "pose: run",
+      "pose": "run",
       "side": "right",
-      "duration": 4.5
+      "duration": 4.0
     },
     {
       "type": "b1",
-      "text": "And he carries the point home.",
-      "caption": "pose: carry",
-      "pose": "carry",
+      "text": "Arms folded, thinking it through.",
+      "caption": "pose: cross",
+      "pose": "cross",
       "side": "left",
-      "duration": 4.5
+      "duration": 4.0
+    },
+    {
+      "type": "b1",
+      "text": "Hands on hips. Decision made.",
+      "caption": "pose: hips",
+      "pose": "hips",
+      "side": "right",
+      "duration": 4.0
     }
   ]
 }

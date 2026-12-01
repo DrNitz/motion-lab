@@ -119,15 +119,16 @@ Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 
 ### Character and acting
 
-`motionlab/character.py` draws a clean monochrome base-pose figure: thicker
-uniform outlines that define body volume, oval eyes with pupils, simplified
-hands and feet, and a grey scribble ground shadow. Every stroke is drawn on a
-3× supersampled tile and downscaled with LANCZOS, so lines stay smooth without
-shimmering. Limbs use two-bone IK so hands reach their targets and elbows stay
-outside the body. Poses: `idle`, `point`, `wave`, `dance`, `think`, `walk`,
-`talk`, `celebrate`, `react`, `punch`, `carry`. Expressions change with the
-pose (smile, focus, happy, sad, surprise, angry, strain, talk), with sweat
-marks on strong beats.
+`motionlab/character.py` draws a smooth monochrome stick figure with round
+glasses, a hair tuft, a big round head, a jointed mannequin torso, hollow tube
+limbs, mitten hands and bean-shaped shoes on a sketchy grey shadow. Curves are
+clean Catmull-Rom / Bezier splines with round caps and joins, drawn on a
+3–4× supersampled layer and filtered down, so there is no shimmer or stair-step
+aliasing. Feet stay planted while the hips bob. Two-bone IK uses an explicit
+preferred bend direction so limbs never flip. Poses: `idle`, `point`, `wave`,
+`dance`, `think`, `walk`, `talk`, `celebrate`, `react`, `run`, `cross`, `hips`.
+Optional `variant` is `boy` (glasses and tufts) or `girl` (bob hair); optional
+`quality` (1–6) sets the supersampling factor.
 
 ```json
 { "type": "b1", "text": "One clear idea.", "caption": "quiet captions below",
@@ -139,7 +140,8 @@ marks on strong beats.
 `text` is hand-lettered with Caveat, underlined in an accent colour; `size` is
 the figure scale, `text_size` the text size. `point` is
 `[xFraction, yFraction]` of the frame. `films/b1-demo.json` shows every pose,
-including `punch` and `carry`, with the paper, grid and Caveat text treatment.
+including `run`, `cross` and `hips`, with the paper, grid and Caveat text
+treatment.
 
 ## Data
 
