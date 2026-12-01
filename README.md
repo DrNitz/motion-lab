@@ -119,16 +119,15 @@ Film keys: `title`, `theme` (`b1` | `paper` | `ink`), `voice_lead`/`voice_tail`
 
 ### Character and acting
 
-`motionlab/character.py` draws a smooth monochrome stick figure with round
-glasses, a hair tuft, a big round head, a jointed mannequin torso, hollow tube
-limbs, mitten hands and bean-shaped shoes on a sketchy grey shadow. Curves are
-clean Catmull-Rom / Bezier splines with round caps and joins, drawn on a
-3–4× supersampled layer and filtered down, so there is no shimmer or stair-step
-aliasing. Feet stay planted while the hips bob. Two-bone IK uses an explicit
-preferred bend direction so limbs never flip. Poses: `idle`, `point`, `wave`,
+`motionlab/character.py` draws a simple smooth stick figure: a plain round
+head with black oval eyes, angled brows and a small curved mouth, a single
+spine line, solid round-capped arms and legs, outlined mitten/fist/pointing
+hands, bean shoes and a few faint ground-shadow lines. No glasses, hair or
+nose. Curves are clean splines drawn on a 3–4× supersampled layer and filtered
+down, so lines stay smooth without shimmering. Poses: `idle`, `point`, `wave`,
 `dance`, `think`, `walk`, `talk`, `celebrate`, `react`, `run`, `cross`, `hips`.
-Optional `variant` is `boy` (glasses and tufts) or `girl` (bob hair); optional
-`quality` (1–6) sets the supersampling factor.
+Optional `variant` (`boy`/`girl`, both use the same simple style) and `quality`
+(1–6 supersampling) are accepted for compatibility.
 
 ```json
 { "type": "b1", "text": "One clear idea.", "caption": "quiet captions below",

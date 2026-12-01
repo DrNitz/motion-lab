@@ -1,30 +1,26 @@
-"""Smooth stick-figure character renderer for motionlab (v4).
+"""Smooth stick-figure character renderer for motionlab (v5).
 
-Drop-in replacement for ``figure_v3``: same ``draw_character`` signature and
-the same nine poses, plus ``run``, ``cross`` and ``hips``.
+Drop-in replacement for ``figure_v4``: same ``draw_character`` signature and
+the same twelve poses.
 
-What changed versus v3
+What changed versus v4
 ----------------------
-* Style now matches the reference sheet: round glasses, a tuft of hair, a big
-  round head, a jointed mannequin torso (chest + pelvis), hollow "tube" limbs,
-  mitten hands and bean-shaped shoes, with a sketchy grey ground shadow.
-* Lines are anti-aliased.  Everything is drawn 3-4x oversized on a transparent
-  layer and box-filtered down, so Pillow's aliased ``ImageDraw`` no longer
-  leaves stair-steps.  Strokes are true round-capped/round-joined paths, so
-  elbows, knees and outlines never kink.
-* No random wobble: curves are clean Catmull-Rom / Bezier splines.
-* Feet stay planted while the hips bob (v3 lifted the whole body, feet
-  included), so walking and dancing no longer float.
-* Elbow/knee bend is chosen by an explicit "prefer this direction" vector
-  rather than an x-position heuristic, so limbs never flip.
+* Style now matches the reference sheet: no glasses, no hair, no nose.
+  Simple round head, black oval eyes with angled eyebrows, small curved mouth.
+* Body is a single spine line instead of a jointed mannequin torso.
+* Arms and legs are solid black round-capped strokes, not hollow tubes.
+* Hands remain outlined shapes (mitten / fist / point) on a paper fill.
+* Shoes are simple bean shapes with outline.
+* Ground shadow is a few faint horizontal lines.
+* Blush removed to match the reference.
 
 Usage is unchanged::
 
     draw_character(d, theme, x, ground, scale, t, pose="walk")
 
-Extra optional keyword arguments: ``variant`` ("boy" | "girl") and
-``quality`` (supersampling factor, 1-6; 1 draws straight onto ``d``).
-Run this file directly to write a preview sheet of every pose.
+Extra optional keyword arguments: ``variant`` ("boy" | "girl", both draw the
+same simplified style) and ``quality`` (supersampling factor, 1-6; 1 draws
+straight onto ``d``).  Run this file directly to write a preview sheet.
 """
 
 import math
@@ -76,29 +72,27 @@ PALETTE = {
 }
 
 # ----------------------------------------------------------------------
-# Proportions (local units, y = 0 on the ground, negative is up; the
-# finished figure is ~375 units tall, the same as v3)
+# Proportions
 # ----------------------------------------------------------------------
-LINE = 3.0            # main outline weight
-LINE_FINE = 2.6       # hands, face details
-LIMB_OUT = 9.6        # hollow limb tube, outer width
-LIMB_IN = LIMB_OUT - 2.0 * LINE
+LINE = 3.0
+LINE_FINE = 2.6
+LIMB_OUT = 10.0       # solid limb stroke width
+LIMB_IN = LIMB_OUT - 2.0 * LINE  # kept for hand tube outlines only
 
 L_THIGH = 64.0
 L_SHIN = 62.0
 L_UPPER_ARM = 56.0
 L_FOREARM = 52.0
-ANKLE_H = 13.5        # ankle height above the ground
-HIP_HALF = 13.0
-SH_HALF = 18.0        # shoulder attach point, half width
-HIP_H_STAND = 124.4   # hip height above the ankle line when standing
+ANKLE_H = 13.5
+HIP_HALF = 10.0       # narrower hips so legs attach to the spine line
+SH_HALF = 14.0        # narrower shoulders
+HIP_H_STAND = 124.4
 
 HEAD_RX = 52.0
 HEAD_RY = 46.0
-HEAD_UP = 74.0        # head centre above the shoulder line
+HEAD_UP = 74.0
 
-# Shape control points: (along, across) for hands, (forward, down) for shoes.
-HAND_SCALE = 1.5
+HAND_SCALE = 1.2
 _MITTEN = [(-1, -4.2), (4, -6.6), (11, -7.4), (18, -5.8), (23.5, -1.6),
            (22.5, 3.2), (16, 6.4), (8, 7.0), (1, 5.0)]
 _FIST = [(-1, -4.8), (5, -7.4), (11, -7.2), (15.5, -3.2), (15.5, 3.2),
@@ -179,7 +173,6 @@ def _rot(p, c, deg):
 
 
 def _round_corner(p0, p1, p2, soft=0.24, n=9):
-    """Polyline p0 -> p1 -> p2 with the corner at p1 rounded off."""
     v1 = (p0[0] - p1[0], p0[1] - p1[1])
     v2 = (p2[0] - p1[0], p2[1] - p1[1])
     d1, d2 = math.hypot(*v1), math.hypot(*v2)
@@ -192,24 +185,22 @@ def _round_corner(p0, p1, p2, soft=0.24, n=9):
 
 
 def _tapered_capsule(c0, r0, c1, r1, n=16):
-    """Outline of the hull of two circles (rounded, slightly tapered bar)."""
     dx, dy = c1[0] - c0[0], c1[1] - c0[1]
     d = math.hypot(dx, dy)
     base = math.atan2(dy, dx)
     beta = math.acos(_clamp((r0 - r1) / max(d, 1e-6), -1.0, 1.0))
     pts = []
-    for i in range(n + 1):  # far end
+    for i in range(n + 1):
         a = base - beta + (2 * beta) * i / n
         pts.append((c1[0] + r1 * math.cos(a), c1[1] + r1 * math.sin(a)))
     span = math.tau - 2 * beta
-    for i in range(n + 1):  # near end
+    for i in range(n + 1):
         a = base + beta + span * i / n
         pts.append((c0[0] + r0 * math.cos(a), c0[1] + r0 * math.sin(a)))
     return pts
 
 
 def _ik(a, b, l1, l2, prefer):
-    """Two-bone IK. ``prefer`` picks which way the middle joint bends."""
     dx, dy = b[0] - a[0], b[1] - a[1]
     raw = math.hypot(dx, dy)
     lo, hi = abs(l1 - l2) + 3.0, l1 + l2 - 0.3
@@ -231,7 +222,6 @@ def _ik(a, b, l1, l2, prefer):
 
 
 def _fk(sh, a1, a2):
-    """Forward kinematics; angles in degrees, 0 = +x, 90 = down."""
     r1, r2 = math.radians(a1), math.radians(a2)
     el = (sh[0] + L_UPPER_ARM * math.cos(r1), sh[1] + L_UPPER_ARM * math.sin(r1))
     hd = (el[0] + L_FOREARM * math.cos(r2), el[1] + L_FOREARM * math.sin(r2))
@@ -245,18 +235,16 @@ def _unit(a, b):
 
 
 # ----------------------------------------------------------------------
-# Anti-aliased pen: draws on a supersampled transparent layer
+# Anti-aliased pen
 # ----------------------------------------------------------------------
 _MAX_LAYER_PIXELS = 9_000_000
 try:
     _BOX = Image.Resampling.BOX
-except AttributeError:  # very old Pillow
+except AttributeError:
     _BOX = Image.BOX
 
 
 class _Pen:
-    """Strokes and fills in *image* pixel coordinates."""
-
     def __init__(self, g, ox, oy, ss):
         self.g, self.ox, self.oy, self.ss = g, ox, oy, ss
 
@@ -273,7 +261,6 @@ class _Pen:
         self.g.ellipse([cx - r, cy - r, cx + r, cy + r], fill=color)
 
     def stroke(self, pts, width, color, closed=False):
-        """Round-capped, round-joined stroke made of overlapping discs."""
         if len(pts) < 2:
             return
         pts = list(pts) + ([pts[0]] if closed else [])
@@ -294,7 +281,6 @@ class _Pen:
 
 
 def _with_pen(d, box, quality, fn):
-    """Run ``fn(pen)`` on a supersampled layer covering ``box`` and composite."""
     base = getattr(d, "_image", None)
     if base is None or quality <= 1:
         fn(_Pen(d, 0.0, 0.0, 1))
@@ -318,7 +304,7 @@ def _with_pen(d, box, quality, fn):
 
 
 # ----------------------------------------------------------------------
-# Pose solving (pure math, no drawing)
+# Pose solving
 # ----------------------------------------------------------------------
 
 
@@ -326,8 +312,8 @@ class _Pose:
     def __init__(self):
         self.hip_x = 0.0
         self.hip_h = HIP_H_STAND
-        self.bob = 0.0               # +down, hips only (feet stay planted)
-        self.lean = 0.0              # degrees, + leans toward +x
+        self.bob = 0.0
+        self.lean = 0.0
         self.pelvis_tilt = 0.0
         self.hip_half = HIP_HALF
         self.sh_tilt = 0.0
@@ -338,12 +324,12 @@ class _Pose:
         self.blush = False
         self.sweat = False
         self.blink = False
-        self.air = 0.0               # jump height, shrinks the shadow
-        self.foot_l = (-19.0, 0.0)   # (x, lift above ground)
+        self.air = 0.0
+        self.foot_l = (-19.0, 0.0)
         self.foot_r = (19.0, 0.0)
         self.face_l = -1.0
         self.face_r = 1.0
-        self.toe_l = 0.0             # degrees the toe is raised
+        self.toe_l = 0.0
         self.toe_r = 0.0
         self.knee_l = (-1.0, 0.1)
         self.knee_r = (1.0, 0.1)
@@ -375,7 +361,6 @@ def _solve(name, t, lt, pt_local, timed):
     dir_sign = 1.0
     scene = {}
 
-    # ---- body (everything the arms need to know about) ---------------
     if name == "idle":
         breath = 0.5 + 0.5 * math.sin(t * 2.3)
         p.bob = -1.0 * breath
@@ -602,7 +587,6 @@ def _solve(name, t, lt, pt_local, timed):
     elif name == "walk":
         sw = scene["sw"]
         def swing_arm(sh, side, fwd):
-            # biased outward and kept small so the arms never cross the chest
             a1 = 90.0 - side * 14.0 - fwd * 14.0
             return _fk(sh, a1, a1 - 8.0 - 22.0 * max(0.0, fwd))
         arm_l = swing_arm(sh_l, -1.0, sw)
@@ -658,7 +642,7 @@ def _solve(name, t, lt, pt_local, timed):
 
 
 # ----------------------------------------------------------------------
-# Painter: draws a solved rig through a pen
+# Painter
 # ----------------------------------------------------------------------
 
 
@@ -667,7 +651,6 @@ class _Painter:
         self.pen, self.x, self.ground, self.s = pen, x, ground, s
         self.c, self.variant, self.t = cols, variant, t
 
-    # -- primitives (local units in, image pixels out) ------------------
     def P(self, p):
         return (self.x + p[0] * self.s, self.ground + p[1] * self.s)
 
@@ -691,21 +674,21 @@ class _Painter:
         self.stroke(pts, outer, self.c.ink)
         self.stroke(pts, inner, self.c.paper)
 
-    # -- body parts ------------------------------------------------------
+    def limb(self, pts):
+        self.stroke(pts, LIMB_OUT, self.c.ink)
+
     def shadow(self, rig):
         p, c = rig.p, self.c
         k = _clamp(1.0 - p.air / 130.0, 0.6, 1.0)
         cx = rig.hip[0] * 0.5
         w = 44.0 * k
-        self.fill(_ellipse(cx, 2.5, w, 5.5 * k, 36), c.shadow_fill)
-        for dx, dy, ln in ((-0.18, 1.5, 0.95), (0.22, 5.0, 0.7), (-0.35, 8.0, 0.42)):
+        for dx, dy, ln in ((-0.15, 2.5, 0.9), (0.2, 5.0, 0.6), (-0.3, 7.5, 0.35)):
             a = cx + dx * w - ln * w
             b = cx + dx * w + ln * w
-            self.stroke(_quad((a, dy), ((a + b) * 0.5, dy + 0.8), (b, dy), 8),
-                        2.4, c.shadow_line)
+            self.stroke([(a, dy), (b, dy)], 2.4, c.shadow_line)
 
     def leg(self, hip, knee, ank):
-        self.tube(_round_corner(hip, knee, ank, 0.22))
+        self.limb(_round_corner(hip, knee, ank, 0.22))
 
     def shoe(self, ank, face, toe):
         rot = -toe * face
@@ -714,17 +697,8 @@ class _Painter:
 
     def torso(self, rig):
         a = rig.along
-        girl = self.variant == "girl"
-        # spine joint and neck first so the capsules cover their ends
-        self.tube([a(30.0), a(42.0)], LIMB_OUT, LIMB_IN)
-        self.tube([a(118.0), a(131.0)], LIMB_OUT, LIMB_IN)
-        pelvis = _tapered_capsule(a(0.0), 15.0, a(20.0), 13.0)
-        self.shape(pelvis, "paper", LINE)
-        top_r = 17.0 if girl else 19.0
-        chest = _tapered_capsule(a(53.0), 15.0, a(103.0), top_r)
-        self.shape(chest, "paper", LINE)
+        self.limb([a(0.0), a(131.0)])
 
-    # -- head ------------------------------------------------------------
     def head(self, rig):
         c = self.c
         hc, tilt = rig.head_c, rig.head_tilt
@@ -735,59 +709,13 @@ class _Painter:
         def Hs(pts):
             return [H(*q) for q in pts]
 
-        girl = self.variant == "girl"
         p = rig.p
-
-        if girl:
-            back = [(-60, 46), (-68, 12), (-62, -26), (-38, -54), (0, -63),
-                    (38, -54), (62, -26), (68, 12), (60, 46), (49, 54),
-                    (43, 40), (30, 22), (0, 14), (-30, 22), (-43, 40), (-49, 54)]
-            self.shape(_catmull(Hs(back), 8, True), "paper", LINE)
 
         head = _ellipse(hc[0], hc[1], HEAD_RX, HEAD_RY, 72, tilt)
         self.shape(head, "paper", LINE)
 
-        # hair
-        if girl:
-            fringe = [(-54, -2), (-52, -30), (-32, -52), (0, -60), (32, -52),
-                      (52, -30), (55, 0), (46, -12), (30, -26), (6, -30),
-                      (-20, -26), (-40, -14)]
-            self.shape(_catmull(Hs(fringe), 8, True), "paper", LINE)
-            for a, b, m in (((-30, -50), (-44, -14), (-42, -34)),
-                            ((-10, -54), (-30, -22), (-24, -40)),
-                            ((14, -54), (2, -30), (12, -42))):
-                self.stroke(_quad(H(*a), H(*m), H(*b), 8), LINE_FINE * 0.7)
-        else:
-            for bx, ang, ln, wd in ((-17, -38, 17, 5.2), (-6, -13, 24, 5.6),
-                                    (6, 11, 22, 5.6), (17, 36, 16, 5.0)):
-                by = -math.sqrt(max(0.0, 1 - (bx / HEAD_RX) ** 2)) * HEAD_RY + 3.5
-                ra = math.radians(ang)
-                tip = (bx + math.sin(ra) * ln, by - math.cos(ra) * ln)
-                mid = (bx + math.sin(ra * 0.4) * ln * 0.55 + 3.0 * math.copysign(1, ang),
-                       by - math.cos(ra * 0.4) * ln * 0.55)
-                spine = _quad((bx, by), mid, tip, 10)
-                left, right = [], []
-                for i, q in enumerate(spine):
-                    uu = i / (len(spine) - 1)
-                    nx = spine[min(i + 1, len(spine) - 1)][0] - spine[max(i - 1, 0)][0]
-                    ny = spine[min(i + 1, len(spine) - 1)][1] - spine[max(i - 1, 0)][1]
-                    nl = math.hypot(nx, ny) or 1.0
-                    wv = wd * 0.5 * (1 - uu) ** 0.8
-                    left.append((q[0] - ny / nl * wv, q[1] + nx / nl * wv))
-                    right.append((q[0] + ny / nl * wv, q[1] - nx / nl * wv))
-                self.shape(Hs(left + right[::-1]), c.ink, 0)
-
-        # glasses (boy) / lashes (girl) and eyes
-        lens_c = ((-22, 4), (22, 4))
-        lrx, lry = 19.0, 16.0
+        lens_c = ((-19, 2), (19, 2))
         expr = p.expr
-        if not girl:
-            for cx, cy in lens_c:
-                ring = _ellipse(*H(cx, cy), lrx, lry, 40, tilt)
-                self.shape(ring, "paper", 3.4)
-            self.stroke(_quad(H(-4, 0), H(0, -4), H(4, 0), 8), 3.0)
-            for sx in (-1, 1):
-                self.stroke([H(sx * 40.5, 1), H(sx * 50.5, -3)], 2.8)
         for i, (cx, cy) in enumerate(lens_c):
             ex = cx
             if expr == "happy":
@@ -800,30 +728,18 @@ class _Painter:
                 gy = _clamp(p.glance[1], -2.0, 2.0) * 1.6
                 r = 4.6 if expr != "surprise" else 3.4
                 self.disc(H(ex + gx, cy + gy), r, c.ink)
-                if girl and i == 0:
-                    pass
-            if girl and not (p.blink or expr == "happy"):
-                self.stroke([H(ex + (-1 if i == 0 else 1) * 9, cy - 6),
-                             H(ex + (-1 if i == 0 else 1) * 14, cy - 11)], 2.4)
 
-        # brows only where they carry the expression
         brow = {
-            "focus": (((-30, -17), (-22, -21), (-12, -15)), ((12, -15), (22, -21), (30, -17))),
-            "surprise": (((-32, -22), (-22, -34), (-10, -25)), ((10, -25), (22, -34), (32, -22))),
-            "think": (((-32, -20), (-22, -30), (-12, -22)), ((12, -17), (22, -20), (32, -23))),
+            "smile": (((-27, -17), (-19, -21), (-10, -16)), ((10, -16), (19, -21), (27, -17))),
+            "focus": (((-27, -17), (-19, -21), (-10, -15)), ((10, -15), (19, -21), (27, -17))),
+            "surprise": (((-30, -22), (-19, -34), (-9, -25)), ((9, -25), (19, -34), (30, -22))),
+            "think": (((-30, -20), (-19, -30), (-9, -22)), ((9, -17), (19, -20), (30, -23))),
+            "talk": (((-27, -17), (-19, -21), (-10, -16)), ((10, -16), (19, -21), (27, -17))),
         }.get(expr)
         if brow:
             for b in brow:
                 self.stroke(_quad(H(*b[0]), H(*b[1]), H(*b[2]), 8), 2.8)
 
-        # nose
-        self.stroke(_quad(H(1, 11), H(6, 20), H(-1, 22), 8), 2.4)
-
-        if p.blush:
-            for sx in (-1, 1):
-                self.fill(_ellipse(*H(sx * 36, 25), 8, 4.5, 20, tilt), c.blush)
-
-        # mouth
         my = 31.0
         if expr in ("grin", "happy"):
             top = _quad(H(-13, my - 2), H(0, my - 0.5), H(13, my - 2), 10)
@@ -861,11 +777,9 @@ class _Painter:
                     + _cubic((sx - 4, sy + 6), (sx - 6, sy + 2), (sx - 2, sy - 3), (sx, sy - 9), 8)[1:-1])
             self.shape(drop, c.sweat, 2.0)
 
-    # -- hands -----------------------------------------------------------
     def hand(self, wrist, elbow, side, style, aim):
         ux, uy = aim if aim is not None else _unit(elbow, wrist)
         px, py = -uy, ux
-        # thumb side: up when pointing sideways, otherwise toward the body
         if abs(py) > abs(px):
             if py < 0:
                 px, py = -px, -py
@@ -873,7 +787,7 @@ class _Painter:
             want = 1.0 if side == "left" else -1.0
             if px * want < 0:
                 px, py = -px, -py
-        px, py = -px, -py  # shapes are authored with the thumb on -across
+        px, py = -px, -py
 
         def Hp(a, b):
             a, b = a * HAND_SCALE, b * HAND_SCALE
@@ -888,12 +802,11 @@ class _Painter:
             self.tube(finger, 9.0, 9.0 - 2 * LINE_FINE)
             self.shape(_catmull([Hp(*q) for q in _FIST], 8, True), "paper", LINE_FINE)
             self.tube(_quad(Hp(4, -4), Hp(9, -9), Hp(13, -8), 8), 8.0, 8.0 - 2 * LINE_FINE)
-        else:  # mitten
+        else:
             thumb = _quad(Hp(3, -5), Hp(9, -12), Hp(16, -12), 8)
             self.tube(thumb, 8.6, 8.6 - 2 * LINE_FINE)
             self.shape(_catmull([Hp(*q) for q in _MITTEN], 8, True), "paper", LINE_FINE)
 
-    # -- accents ---------------------------------------------------------
     def accents(self, rig):
         c, t = self.c, self.t
         name = rig.name
@@ -928,7 +841,6 @@ class _Painter:
                 x0 = hip[0] - 62 - ln * 0.4
                 self.stroke([(x0 - ln, y), (x0, y)], 2.6, c.soft_ink)
 
-    # -- compose -----------------------------------------------------------
     def figure(self, rig):
         self.shadow(rig)
         self.leg(rig.hip_l, rig.knee_l, rig.ank_l)
@@ -941,7 +853,7 @@ class _Painter:
         for side, sh, el, hd, style, aim in (
                 ("left", rig.sh_l, rig.elbow_l, rig.hand_l, rig.style_l, rig.aim_l),
                 ("right", rig.sh_r, rig.elbow_r, rig.hand_r, rig.style_r, rig.aim_r)):
-            self.tube(_round_corner(sh, el, hd, 0.2))
+            self.limb(_round_corner(sh, el, hd, 0.2))
             self.hand(hd, el, side, style, aim)
         self.accents(rig)
 
@@ -965,8 +877,9 @@ def draw_character(d, theme, x, ground, scale, t, pose="idle",
     folded; ``hips`` hands on hips.
 
     ``poses`` is an optional timeline ``[{"at": seconds, "pose": name}, ...]``.
-    ``variant`` selects "boy" (glasses and hair tufts) or "girl" (bob hair).
-    ``quality`` is the supersampling factor (1 disables anti-aliasing).
+    ``variant`` selects "boy" or "girl" (both now draw the same simplified
+    style with no glasses or hair).  ``quality`` is the supersampling factor
+    (1 disables anti-aliasing).
     """
     s = max(1e-4, float(scale) * float(zoom))
     name, lt = _resolve_pose(pose, poses, t)
@@ -1019,7 +932,7 @@ def draw_character(d, theme, x, ground, scale, t, pose="idle",
 
 
 # ----------------------------------------------------------------------
-# Preview sheet:  python figure_v4.py
+# Preview sheet:  python figure_v5.py
 # ----------------------------------------------------------------------
 if __name__ == "__main__":
     import sys
@@ -1033,17 +946,15 @@ if __name__ == "__main__":
             return ["#D94E41", "#2E8B57", "#E6A82E"][i % 3]
 
     cols_n, cell_w, cell_h, sc = 4, 330, 440, 0.95
-    names = list(POSES) + ["idle_girl", "talk_girl", "walk_girl", "wave_girl"]
+    names = list(POSES)
     rows_n = math.ceil(len(names) / cols_n)
     sheet = Image.new("RGB", (cols_n * cell_w, rows_n * cell_h), "white")
     dd = ImageDraw.Draw(sheet)
     for i, nm in enumerate(names):
-        base, _, var = nm.partition("_")
         cx = (i % cols_n) * cell_w + cell_w // 2
         gy = (i // cols_n) * cell_h + cell_h - 34
-        tgt = (cx + 120, gy - 300) if base == "point" else None
-        draw_character(dd, _Theme, cx, gy, sc, 1.3, pose=base, point=tgt,
-                       variant=var or "boy")
-    out = sys.argv[1] if len(sys.argv) > 1 else "figure_v4_preview.png"
+        tgt = (cx + 120, gy - 300) if nm == "point" else None
+        draw_character(dd, _Theme, cx, gy, sc, 1.3, pose=nm, point=tgt)
+    out = sys.argv[1] if len(sys.argv) > 1 else "figure_v5_preview.png"
     sheet.save(out)
     print("wrote", out)
